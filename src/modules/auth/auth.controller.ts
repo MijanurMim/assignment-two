@@ -1,60 +1,34 @@
 import type { Request, Response } from "express";
-import { authService } from "./auth.service";
-import sendResponse from "../../utils/sencResponse";
+import sendResponse from "../../utils/sencResponse.js";
+import validate from "../../utils/validate.js";
+import { authService } from "./auth.service.js";
+import { loginSchema, signupSchema } from "./auth.validation.js";
 
-const loginUser = async (req: Request, res: Response) => {
-  try {
-    const result = await authService.loginUserIntoDB(req.body);
+const signupUser = async (req: Request, res: Response) => {
+  const payload = validate(signupSchema, req.body);
+  const result = await authService.signupUserIntoDB(payload);
 
-    const { refreshToken } = result;
-
-    res.cookie("refreshToken", refreshToken, {
-      secure: false, // http -> false , https -> true / In Production -> true
-      httpOnly: true, // Prevent XSS attack
-      sameSite: "lax", // "none" , "strict", "lax" -> CSRF
-      // maxAge
-      path: "/",
-      domain: "localhost", // .example.com
-    });
-
-    sendResponse(res, {
-      statusCode: 200,
-      success: true,
-      message: "User login successfully!",
-      data: result,
-    });
-  } catch (error: any) {
-    sendResponse(res, {
-      statusCode: 500,
-      success: false,
-      message: error?.message,
-      error: error,
-    });
-  }
+  sendResponse(res, {
+    statusCode: 201,
+    success: true,
+    message: "User registered successfully",
+    data: result,
+  });
 };
 
-const generateToken = async (req: Request, res: Response) => {
-  try {
-    // console.log(req.cookies.refreshToken);
-    const result = await authService.generateAccessToken(
-      req.cookies.refreshToken,
-    );
+const loginUser = async (req: Request, res: Response) => {
+  const payload = validate(loginSchema, req.body);
+  const result = await authService.loginUserIntoDB(payload);
 
-    res.status(200).json({
-      success: true,
-      message: "Access token generated successfully!",
-      data: result,
-    });
-  } catch (error: any) {
-    res.status(500).json({
-      success: false,
-      message: error?.message,
-      error: error,
-    });
-  }
+  sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: "Login successful",
+    data: result,
+  });
 };
 
 export const authController = {
+  signupUser,
   loginUser,
-  generateToken,
 };
