@@ -9,8 +9,8 @@ import globalErrorHandler from "./middleware/globalErrorHandler.js";
 import logger from "./middleware/logger.js";
 import notFound from "./middleware/notFound.js";
 import { authRoute } from "./modules/auth/auth.route.js";
-// import { bookingRoute } from "./modules/bookings/booking.route.js";
-// import { eventRoute } from "./modules/events/event.route.js";
+import { bookingRoute } from "./modules/bookings/booking.route.js";
+import { eventRoute } from "./modules/events/event.route.js";
 
 const app: Application = express();
 
@@ -31,8 +31,8 @@ app.use("/api/v1", async (req, res, next) => {
 });
 
 app.use("/api/v1/auth", authRoute);
-// app.use("/api/v1/events", eventRoute);
-// app.use("/api/v1/bookings", bookingRoute);
+app.use("/api/v1/events", eventRoute);
+app.use("/api/v1/bookings", bookingRoute);
 
 app.use(notFound);
 
