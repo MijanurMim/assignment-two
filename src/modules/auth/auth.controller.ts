@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import sendResponse from "../../utils/sencResponse.js";
+import sendResponse from "../../utils/sentResponse.js";
 import validate from "../../utils/validate.js";
 import { authService } from "./auth.service.js";
 import { loginSchema, signupSchema } from "./auth.validation.js";

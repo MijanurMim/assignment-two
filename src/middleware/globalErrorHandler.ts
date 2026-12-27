@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import AppError from "../utils/AppError.js";
-import sendResponse from "../utils/sencResponse.js";
+import sendResponse from "../utils/sentResponse.js";
 
 const toAppError = (err: any): AppError => {
   if (err instanceof AppError) {
@@ -51,7 +51,7 @@ const globalErrorHandler = (
     statusCode: error.statusCode,
     success: false,
     message: error.message,
-    errors: error.errors,
+    error: error.errors,
   });
 };
 

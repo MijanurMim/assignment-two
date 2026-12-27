@@ -1,6 +1,6 @@
 import type { Response } from "express";
 
-type TReponse<T> = {
+type TResponse<T> = {
   statusCode: number;
   success: boolean;
   message: string;
@@ -8,12 +8,12 @@ type TReponse<T> = {
   error?: any;
 };
 
-const sendResponse = <T>(res: Response, data: TReponse<T>) => {
+const sendResponse = <T>(res: Response, data: TResponse<T>) => {
   res.status(data.statusCode).json({
     success: data.success,
     message: data.message,
     data: data.data,
-    error: data.error,
+    errors: data.error,
   });
 };
 
