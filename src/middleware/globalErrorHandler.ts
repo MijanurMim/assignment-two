@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import AppError from "../utils/AppError.js";
-import sendResponse from "../utils/sentResponse.js";
+import sendResponse from "../utils/sendResponse.js";
 
 const toAppError = (err: any): AppError => {
   if (err instanceof AppError) {

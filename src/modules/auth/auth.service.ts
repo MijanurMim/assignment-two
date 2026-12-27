@@ -1,46 +1,55 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import { pool } from "../../config/db.js";
-import env from "../../config/env.js";
-import type { AuthUser } from "../../types/index.js";
+import config from "../../config/index.js";
+import { pool } from "../../db/index.js";
+import type { IAuthUser } from "../../types/index.js";
 import AppError from "../../utils/AppError.js";
-import type { LoginInput, SignupInput } from "./auth.validation.js";
+import type { ILogin, ISignup } from "./auth.interface.js";
 
 const SALT_ROUNDS = 10;
 
-const signup = async ({ name, email, password, role }: SignupInput) => {
-  const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
+const signupUserIntoDB = async (payload: ISignup) => {
+  const { name, email, password, role } = payload;
 
-  // Letting the unique index decide is safe even if two signups race.
-  const result = await pool.query(
-    `INSERT INTO users (name, email, password, role)
-     VALUES ($1, $2, $3, $4)
-     ON CONFLICT DO NOTHING
-     RETURNING id, name, email, role, created_at, updated_at`,
-    [name, email, hashedPassword, role],
+  const existing = await pool.query(
+    `SELECT id FROM users WHERE LOWER(email) = LOWER($1)`,
+    [email],
   );
-  if (result.rowCount === 0) {
-    throw new AppError(409, "Email is already registered");
+  if (existing.rowCount) {
+    throw new AppError(409, "Email already registered");
   }
+
+  const hashPassword = await bcrypt.hash(password, SALT_ROUNDS);
+
+  // If two signups race past the check above, the unique index still returns 409
+  const result = await pool.query(
+    `
+    INSERT INTO users (name, email, password, role)
+    VALUES ($1, $2, $3, $4)
+    RETURNING id, name, email, role, created_at, updated_at
+    `,
+    [name, email, hashPassword, role],
+  );
   return result.rows[0];
 };
 
-const login = async ({ email, password }: LoginInput) => {
+const loginUserIntoDB = async (payload: ILogin) => {
+  const { email, password } = payload;
+
   const result = await pool.query(
-    `SELECT id, name, email, password, role
-     FROM users WHERE LOWER(email) = LOWER($1)`,
+    `SELECT id, name, email, role, password FROM users WHERE LOWER(email) = LOWER($1)`,
     [email],
   );
   const user = result.rows[0];
 
-  // Same message for both cases, so callers can't find out which emails exist.
+  // Same message for both cases, so nobody can find out which emails are registered
   if (!user || !(await bcrypt.compare(password, user.password))) {
     throw new AppError(401, "Invalid email or password");
   }
 
-  const payload: AuthUser = { id: user.id, role: user.role };
-  const token = jwt.sign(payload, env.jwtSecret, {
-    expiresIn: env.jwtExpiresIn,
+  const jwtPayload: IAuthUser = { id: user.id, role: user.role };
+  const token = jwt.sign(jwtPayload, config.jwt_secret, {
+    expiresIn: config.jwt_expires_in,
   });
 
   return {
@@ -49,4 +58,7 @@ const login = async ({ email, password }: LoginInput) => {
   };
 };
 
-export const authService = { signup, login };
+export const authService = {
+  signupUserIntoDB,
+  loginUserIntoDB,
+};

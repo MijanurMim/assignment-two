@@ -1,14 +1,14 @@
 import { z } from "zod";
 import { USER_ROLE } from "../../types/index.js";
-import { requiredText } from "../../utils/validators.js";
+
+const email = z.string().trim().max(255).pipe(z.email("Must be a valid email"));
 
 export const signupSchema = z.object({
-  name: requiredText,
-  email: z.email("Must be a valid email address"),
+  name: z.string().trim().min(1, "Name is required").max(255),
+  email,
   password: z
     .string()
-    .min(1, "Must not be empty")
-    // bcrypt silently ignores everything after 72 bytes.
+    .min(1, "Password is required")
     .refine(
       (value) => Buffer.byteLength(value) <= 72,
       "Must be at most 72 bytes",
@@ -17,9 +17,6 @@ export const signupSchema = z.object({
 });
 
 export const loginSchema = z.object({
-  email: z.email("Must be a valid email address"),
-  password: z.string().min(1, "Must not be empty"),
+  email,
+  password: z.string().min(1, "Password is required"),
 });
-
-export type SignupInput = z.infer<typeof signupSchema>;
-export type LoginInput = z.infer<typeof loginSchema>;
